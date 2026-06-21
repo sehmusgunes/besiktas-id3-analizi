@@ -1,0 +1,1198 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Beşiktaş — ID3 Karar Ağacı Transfer Analizi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<style>
+:root {
+  --bg: #f8f6f1;
+  --surface: #ffffff;
+  --surface2: #f2efe8;
+  --border: #e0dbd0;
+  --border2: #ccc6b8;
+  --text: #1a1814;
+  --text2: #6b6558;
+  --text3: #9e9688;
+  --accent: #1a1814;
+  --green: #1e7a45;
+  --green-bg: #e8f5ed;
+  --red: #c0392b;
+  --red-bg: #fdecea;
+  --amber: #b45309;
+  --amber-bg: #fef3cd;
+  --blue: #1d4ed8;
+  --blue-bg: #eff6ff;
+  --path-hl: #2563eb;
+  --mono: 'JetBrains Mono', monospace;
+  --sans: 'Space Grotesk', sans-serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--sans); background: var(--bg); color: var(--text); min-height: 100vh; font-size: 14px; }
+
+/* ── HEADER ── */
+header {
+  background: var(--text);
+  color: #f8f6f1;
+  padding: 0 40px;
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  border-bottom: 3px solid #333;
+}
+.hd-brand {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 18px 32px 18px 0;
+  border-right: 1px solid #333;
+  margin-right: 32px;
+}
+.hd-brand .logo {
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: 4px;
+  line-height: 1;
+  color: #f8f6f1;
+}
+.hd-brand .sub {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 3px;
+  color: #666;
+  margin-top: 4px;
+  text-transform: uppercase;
+}
+.hd-info { display: flex; flex-direction: column; justify-content: center; gap: 4px; flex: 1; }
+.hd-title { font-size: 15px; font-weight: 600; color: #f0ede6; letter-spacing: .3px; }
+.hd-meta { font-family: var(--mono); font-size: 10px; color: #666; letter-spacing: 1px; }
+.hd-badge {
+  align-self: center;
+  background: #2a2a2a;
+  border: 1px solid #3a3a3a;
+  padding: 6px 14px;
+  border-radius: 4px;
+  font-family: var(--mono);
+  font-size: 10px;
+  color: #888;
+  letter-spacing: 1px;
+}
+
+/* ── LAYOUT ── */
+.layout {
+  display: grid;
+  grid-template-columns: 300px 1fr;
+  min-height: calc(100vh - 85px);
+}
+.sidebar {
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  padding: 24px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  overflow-y: auto;
+  max-height: calc(100vh - 85px);
+  position: sticky;
+  top: 0;
+}
+.main { padding: 28px 32px; display: flex; flex-direction: column; gap: 28px; overflow-x: hidden; }
+
+/* ── SIDEBAR COMPONENTS ── */
+.sb-section { margin-bottom: 20px; }
+.sb-title {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--text3);
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 8px;
+  margin-bottom: 14px;
+}
+.field { margin-bottom: 14px; }
+.field label {
+  display: block;
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--text3);
+  margin-bottom: 6px;
+}
+select {
+  width: 100%;
+  padding: 9px 12px;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border2);
+  border-radius: 4px;
+  font-size: 13px;
+  font-family: var(--sans);
+  outline: none;
+  appearance: none;
+  cursor: pointer;
+  transition: border-color .15s;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%239e9688' stroke-width='1.5' fill='none'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  padding-right: 28px;
+}
+select:focus { border-color: var(--text); }
+.btn-row { display: flex; gap: 8px; margin-top: 16px; }
+button {
+  flex: 1; padding: 10px;
+  border-radius: 4px;
+  font-size: 12px; font-weight: 600;
+  letter-spacing: .5px; cursor: pointer;
+  transition: all .15s; font-family: var(--sans);
+  border: 1px solid transparent;
+}
+.btn-run {
+  background: var(--text); color: var(--bg);
+  border-color: var(--text);
+}
+.btn-run:hover { background: #333; }
+.btn-clear {
+  background: transparent;
+  border: 1px solid var(--border2);
+  color: var(--text2);
+}
+.btn-clear:hover { border-color: var(--text); color: var(--text); }
+
+#resultBox {
+  display: none;
+  padding: 14px 16px;
+  border-radius: 6px;
+  font-size: 12.5px;
+  line-height: 1.6;
+  margin-bottom: 16px;
+  animation: popIn .35s cubic-bezier(.34,1.56,.64,1);
+}
+@keyframes popIn {
+  from { opacity: 0; transform: scale(.96) translateY(-4px); }
+  to   { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.gain-table { background: var(--surface2); border-radius: 6px; overflow: hidden; border: 1px solid var(--border); }
+.gain-row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+}
+.gain-row:last-child { border-bottom: none; }
+.gain-label { font-family: var(--mono); color: var(--text2); font-size: 10px; }
+.gain-val { font-family: var(--mono); font-weight: 500; color: var(--text); font-size: 11px; }
+.gain-bar {
+  width: 100%; height: 2px;
+  background: var(--border);
+  border-radius: 1px;
+  margin-top: 3px;
+  overflow: hidden;
+}
+.gain-bar-fill { height: 100%; background: var(--text); border-radius: 1px; transition: width .6s ease; }
+.gain-best .gain-label { color: var(--green); }
+.gain-best .gain-val { color: var(--green); }
+.gain-best .gain-bar-fill { background: var(--green); }
+
+/* ── KPI STRIP ── */
+.kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 10px;
+}
+.kpi {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 14px 16px;
+}
+.kpi .k-label {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--text3);
+  margin-bottom: 6px;
+}
+.kpi .k-val {
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--text);
+  letter-spacing: -1px;
+}
+.kpi .k-sub { font-size: 10px; color: var(--text3); margin-top: 4px; font-family: var(--mono); }
+
+/* ── SECTION TITLE ── */
+.sec-title {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  color: var(--text3);
+  margin-bottom: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+/* ── CANVAS TREE ── */
+#treeWrap {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  position: relative;
+}
+#treeCanvas { display: block; }
+
+/* ── CHARTS ── */
+.charts-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+.charts-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.chart-box { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 16px; }
+.chart-box h4 { font-family: var(--mono); font-size: 9px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--text3); margin-bottom: 12px; }
+
+/* ── CONFUSION MATRIX ── */
+.conf-wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
+.conf-grid { display: grid; grid-template-columns: 120px 1fr 1fr; gap: 3px; font-family: var(--mono); font-size: 11px; }
+.conf-cell { padding: 10px 12px; border-radius: 4px; text-align: center; font-weight: 600; font-size: 18px; }
+.conf-hdr { display: flex; align-items: center; justify-content: center; color: var(--text3); font-size: 9px; letter-spacing: 1px; text-transform: uppercase; padding: 6px 4px; }
+.conf-tp { background: var(--green-bg); color: var(--green); }
+.conf-tn { background: var(--green-bg); color: var(--green); }
+.conf-fp { background: var(--amber-bg); color: var(--amber); }
+.conf-fn { background: var(--red-bg); color: var(--red); }
+.conf-metrics { display: flex; flex-direction: column; gap: 8px; }
+.metric-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; background: var(--surface2); border-radius: 4px; border: 1px solid var(--border); }
+.metric-row .m-name { font-family: var(--mono); font-size: 10px; color: var(--text2); letter-spacing: 1px; }
+.metric-row .m-val { font-family: var(--mono); font-size: 13px; font-weight: 600; color: var(--text); }
+
+/* ── MATH & CODE SECTION ── */
+.math-card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 24px 28px; margin-bottom: 24px; }
+.math-card h3 { font-size: 16px; font-weight: 700; letter-spacing: .5px; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 2px solid var(--border); }
+.math-card p { color: var(--text2); line-height: 1.8; margin-bottom: 12px; font-size: 13px; }
+.formula-block { background: var(--surface2); border-left: 3px solid var(--text); padding: 14px 18px; border-radius: 0 4px 4px 0; margin: 12px 0; overflow-x: auto; }
+.step-block { background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; padding: 16px 18px; margin: 10px 0; font-family: var(--mono); font-size: 12px; line-height: 1.9; color: var(--text2); overflow-x: auto; }
+.step-block strong { color: var(--text); }
+.warning-box { background: var(--amber-bg); border: 1px solid #f0d080; border-radius: 6px; padding: 12px 16px; font-size: 12.5px; color: var(--amber); margin-top: 10px; line-height: 1.7; }
+.math-sub { font-size: 14px; font-weight: 700; margin: 20px 0 8px; color: var(--text); }
+.math-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 12px; }
+
+/* ── TABLE ── */
+.table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); max-height: 400px; overflow-y: auto;}
+table { width: 100%; border-collapse: collapse; font-size: 12px; }
+thead th { position: sticky; top: 0; padding: 10px 12px; text-align: left; font-family: var(--mono); font-size: 9px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--text3); background: var(--surface2); border-bottom: 1px solid var(--border); font-weight: 500; z-index: 10; }
+td { padding: 8px 12px; border-bottom: 1px solid var(--border); color: var(--text2); }
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: var(--surface2); color: var(--text); }
+.tag { padding: 2px 8px; border-radius: 3px; font-size: 10px; font-weight: 600; font-family: var(--mono); letter-spacing: .5px; }
+.tag-b { background: var(--green-bg); color: var(--green); }
+.tag-f { background: var(--red-bg); color: var(--red); }
+.tag-warn { background: var(--amber-bg); color: var(--amber); }
+
+footer { text-align: center; padding: 16px; border-top: 1px solid var(--border); font-family: var(--mono); font-size: 9px; color: var(--text3); letter-spacing: 1px; }
+
+/* ── STEP-BY-STEP CALC ── */
+#calcOutput { display: none; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 20px 24px; margin-top: 16px; animation: popIn .35s ease; }
+#calcOutput h4 { font-size: 13px; font-weight: 700; margin-bottom: 12px; }
+.calc-step { padding: 10px 14px; margin: 6px 0; background: var(--surface2); border-radius: 4px; font-family: var(--mono); font-size: 11px; line-height: 1.8; color: var(--text2); border-left: 2px solid var(--border2); }
+.calc-step.highlight { border-left-color: var(--green); background: var(--green-bg); color: var(--green); font-weight: 500; }
+.calc-step.warn { border-left-color: var(--amber); background: var(--amber-bg); color: var(--amber); }
+
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  .sidebar { position: static; max-height: none; }
+  .kpi-strip { grid-template-columns: repeat(3, 1fr); }
+  .charts-3, .charts-2, .conf-wrap, .math-grid { grid-template-columns: 1fr; }
+  header { padding: 14px 16px; }
+  .main { padding: 16px; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="hd-brand">
+    <div class="logo">BJK</div>
+    <div class="sub">Transfer Scout</div>
+  </div>
+  <div class="hd-info">
+    <div class="hd-title">ID3 Karar Ağacı — Transfer Başarı Tahmini</div>
+    <div class="hd-meta">Gerçek BJK Transfer Verisi · 2015–2026 · Fotmob / Transfermarkt · Matematiksel Tez Versiyonu v6.2</div>
+  </div>
+  <div class="hd-badge">ID3 · TEZ v6.2</div>
+</header>
+
+<div class="layout">
+
+<div class="sidebar">
+  <div class="sb-section">
+    <div class="sb-title">Yeni Transfer Tahmini</div>
+    <div class="field">
+      <label>Yaş Profili</label>
+      <select id="yas">
+        <option value="genc">Genç (≤22)</option>
+        <option value="ideal" selected>İdeal (23–28)</option>
+        <option value="yasli">Yaşlı (≥29)</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Maliyet Segmenti</label>
+      <select id="maliyet">
+        <option value="dusuk">Düşük (&lt;5M€)</option>
+        <option value="orta" selected>Orta (5–20M€)</option>
+        <option value="yuksek">Yüksek (&gt;20M€)</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Geldiği Lig</label>
+      <select id="lig">
+        <option value="top" selected>Top Lig (5 Büyük + Portekiz)</option>
+        <option value="orta_lig">Orta Lig (Hollanda/Belçika/İskoçya vs.)</option>
+        <option value="superlig">Süper Lig (Türkiye içi)</option>
+        <option value="diger">Diğer / Bilinmiyor</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Kronik Sakatlık Geçmişi</label>
+      <select id="sakatlik">
+        <option value="yok" selected>Yok</option>
+        <option value="var">Var</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Pozisyon</label>
+      <select id="pozisyon">
+        <option value="kaleci">Kaleci</option>
+        <option value="defans">Defans</option>
+        <option value="orta_saha" selected>Orta Saha</option>
+        <option value="forvet">Forvet</option>
+      </select>
+    </div>
+    <div class="btn-row">
+      <button class="btn-run" onclick="analizEt()">ANALİZ ET</button>
+      <button class="btn-clear" onclick="temizle()">TEMİZLE</button>
+    </div>
+  </div>
+
+  <div id="resultBox"></div>
+  <div id="calcOutput"></div>
+
+  <div class="sb-section">
+    <div class="sb-title">Information Gain Sıralaması (Eğitim Seti)</div>
+    <div class="gain-table" id="gainTable">—</div>
+  </div>
+</div>
+
+<div class="main">
+
+  <div class="kpi-strip">
+    <div class="kpi">
+      <div class="k-label">Veri Seti (Train/Test)</div>
+      <div class="k-val" id="kpiTotal">40/10</div>
+      <div class="k-sub">Toplam 50 BJK transferi</div>
+    </div>
+    <div class="kpi">
+      <div class="k-label">Başarılı Sınıf</div>
+      <div class="k-val" id="kpiSuccess" style="color:var(--green)">25</div>
+      <div class="k-sub" id="kpiSuccessPct">%50 dengeli dağılım</div>
+    </div>
+    <div class="kpi">
+      <div class="k-label">Başarısız Sınıf</div>
+      <div class="k-val" id="kpiFail" style="color:var(--red)">25</div>
+      <div class="k-sub" id="kpiFailPct">%50 dengeli dağılım</div>
+    </div>
+    <div class="kpi">
+      <div class="k-label">H(S) Eğitim Entropisi</div>
+      <div class="k-val" id="kpiEntropy" style="font-size:20px; padding-top:3px;">—</div>
+      <div class="k-sub">bit</div>
+    </div>
+    <div class="kpi">
+      <div class="k-label">Kök Düğüm (IG)</div>
+      <div class="k-val" id="kpiRoot" style="font-size:14px; padding-top:6px; letter-spacing:0;">—</div>
+      <div class="k-sub">en yüksek IG</div>
+    </div>
+    <div class="kpi">
+      <div class="k-label">Test Doğruluğu (Test Acc)</div>
+      <div class="k-val" id="kpiAcc" style="font-size:20px; padding-top:3px;">—</div>
+      <div class="k-sub" id="kpiAccSub" style="color:var(--green)">10 test verisi üzerinden</div>
+    </div>
+  </div>
+
+  <div>
+    <div class="sec-title">Karar Ağacı — ID3 (Sadece %80 Eğitim Verisinden Üretildi)</div>
+    <div id="treeWrap">
+      <canvas id="treeCanvas"></canvas>
+    </div>
+  </div>
+
+  <div>
+    <div class="sec-title">Test Seti Confusion Matrix (Görülmemiş Veri)</div>
+    <div class="conf-wrap">
+      <div class="chart-box">
+        <h4>Tahmin vs Gerçek (Test Seti - %20)</h4>
+        <div class="conf-grid">
+          <div class="conf-hdr"></div>
+          <div class="conf-hdr">TAHMİN: Başarılı</div>
+          <div class="conf-hdr">TAHMİN: Başarısız</div>
+          <div class="conf-hdr" style="justify-content:flex-end; font-size:8px;">GERÇEK: Başarılı</div>
+          <div class="conf-cell conf-tp" id="cfTP">—</div>
+          <div class="conf-cell conf-fn" id="cfFN">—</div>
+          <div class="conf-hdr" style="justify-content:flex-end; font-size:8px;">GERÇEK: Başarısız</div>
+          <div class="conf-cell conf-fp" id="cfFP">—</div>
+          <div class="conf-cell conf-tn" id="cfTN">—</div>
+        </div>
+      </div>
+      <div class="conf-metrics" id="confMetrics">
+        <div class="metric-row"><span class="m-name">ACCURACY (Doğruluk)</span><span class="m-val" id="mAcc">—</span></div>
+        <div class="metric-row"><span class="m-name">PRECISION (Kesinlik)</span><span class="m-val" id="mPrec">—</span></div>
+        <div class="metric-row"><span class="m-name">RECALL (Duyarlılık)</span><span class="m-val" id="mRec">—</span></div>
+        <div class="metric-row"><span class="m-name">SPECIFICITY (Özgüllük)</span><span class="m-val" id="mSpec">—</span></div>
+        <div class="metric-row"><span class="m-name">F1 SCORE</span><span class="m-val" id="mF1">—</span></div>
+        <div class="metric-row"><span class="m-name">MCC</span><span class="m-val" id="mMCC">—</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <div class="sec-title">Model Kararlılığı — Monte Carlo Çapraz Doğrulama (100 İterasyon)</div>
+    <div class="chart-box" style="margin-bottom: 24px;">
+      <h4>Test Seti Doğruluk (Accuracy) Dağılımı</h4>
+      <p style="font-size:11.5px; color:var(--text2); margin-bottom:12px; line-height:1.5;">
+        Arkada veri seti 100 kez orantılı (stratified) olarak rastgele karıştırılıp 100 farklı karar ağacı üretildi. Grafikte, bu farklı senaryolarda modelin test verisinde (10 oyuncu) elde ettiği Accuracy oranlarının frekansları gösterilmektedir.
+      </p>
+      <div style="position:relative; height:200px;"><canvas id="stabilityChart"></canvas></div>
+      <div id="stabilityStats" style="font-family:var(--mono); font-size:11px; margin-top:14px; color:var(--text); text-align:center; padding: 8px; background: var(--surface2); border-radius: 4px;"></div>
+    </div>
+  </div>
+
+  <div class="math-card">
+    <h3>ID3 Algoritması — Matematiksel Altyapı & Hata Analizi</h3>
+
+    <p class="math-sub">1. Shannon Entropisi H(S)</p>
+    <p>Bir S kümesindeki belirsizliği ölçer. Tüm örnekler aynı sınıfa aitse H(S)=0 (saf küme); ikili sınıflandırmada örnekler eşit dağılırsa H(S)=1 (maksimum belirsizlik).</p>
+    <div class="formula-block">
+      \[ H(S) = -\sum_{i=1}^{c} p_i \cdot \log_2(p_i) \quad \text{(burada } p_i = 0 \Rightarrow p_i \log_2 p_i := 0 \text{)} \]
+    </div>
+
+    <p class="math-sub">2. Bilgi Kazancı IG(S, A)</p>
+    <div class="formula-block">
+      \[ IG(S, A) = H(S) - \sum_{v \in Values(A)} \frac{|S_v|}{|S|} \cdot H(S_v) \]
+    </div>
+
+    <div class="math-grid">
+      <div>
+        <p class="math-sub">3. Durdurma Koşulları</p>
+        <div class="step-block">
+          <strong>Koşul 1:</strong> Tüm örnekler aynı sınıfta → yaprak<br>
+          <strong>Koşul 2:</strong> Özellik kalmadı → çoğunluk sınıfı yaprak<br>
+          <strong>Koşul 3:</strong> Veri kümesi boş → ebeveyn çoğunluk sınıfı
+        </div>
+      </div>
+      <div>
+        <p class="math-sub">4. Matthew Korelasyon Katsayısı (MCC)</p>
+        <div class="step-block">
+          Eksi bir (-1) ile artı bir (+1) arasında değer alan ve dengesiz veri setlerinde dahi modelin güvenilirliğini ölçen temel başarı metriğidir.<br><br>
+          $$MCC = \frac{TP \cdot TN - FP \cdot FN}{\sqrt{(TP+FP)(TP+FN)(TN+FP)(TN+FN)}}$$
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <div class="sec-title">Özellik Dağılımı — Başarı Oranları (Tüm Veri)</div>
+    <div class="charts-3">
+      <div class="chart-box">
+        <h4>Lig Segmenti → Başarı</h4>
+        <div style="position:relative; height:180px;"><canvas id="ligChart"></canvas></div>
+      </div>
+      <div class="chart-box">
+        <h4>Yaş Profili → Başarı</h4>
+        <div style="position:relative; height:180px;"><canvas id="yasChart"></canvas></div>
+      </div>
+      <div class="chart-box">
+        <h4>Maliyet → Başarı</h4>
+        <div style="position:relative; height:180px;"><canvas id="malChart"></canvas></div>
+      </div>
+    </div>
+    <div class="charts-2" style="margin-top:12px;">
+      <div class="chart-box">
+        <h4>Pozisyon → Başarı</h4>
+        <div style="position:relative; height:180px;"><canvas id="pozChart"></canvas></div>
+      </div>
+      <div class="chart-box">
+        <h4>Sakatlık Geçmişi → Başarı</h4>
+        <div style="position:relative; height:180px;"><canvas id="sakChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <div class="sec-title">Veri Seti — Son 10 Yıl 50 Gerçek BJK Transferi (25 Başarılı, 25 Başarısız)</div>
+    <div class="table-wrap">
+      <table id="dataTable">
+        <thead>
+          <tr>
+            <th>#</th><th>Oyuncu</th><th>Rol (Veri Bölümü)</th>
+            <th>Yaş</th><th>Maliyet</th><th>Lig</th>
+            <th>Sakatlık</th><th>Pozisyon</th><th>Sonuç</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <footer>Beşiktaş YZ Transfer Komitesi · ID3 Karar Ağacı · Matematiksel Tez v6.2 · Veri: Gerçek Transfermarkt Kesiti</footer>
+</div>
+</div>
+
+<script>
+// DENGELENMİŞ VE TAMAMEN GERÇEK BJK OYUNCULARINDAN OLUŞAN 50 VERİ:
+let DATA = [
+  {ad:"Mario Gomez",         role:"", yas:"yasli",  mal:"orta",  lig:"top",      sak:"var", poz:"forvet",    r:"B"},
+  {ad:"Fabri",               role:"", yas:"ideal",  mal:"dusuk", lig:"top",      sak:"yok", poz:"kaleci",    r:"B"},
+  {ad:"Alvaro Negredo",      role:"", yas:"yasli",  mal:"orta",  lig:"top",      sak:"yok", poz:"forvet",    r:"F"},
+  {ad:"Domagoj Vida",        role:"", yas:"ideal",  mal:"dusuk", lig:"top",      sak:"yok", poz:"defans",    r:"B"},
+  {ad:"Jeremain Lens",       role:"", yas:"ideal",  mal:"orta",  lig:"top",      sak:"yok", poz:"forvet",    r:"F"},
+  {ad:"Anderson Talisca",    role:"", yas:"genc",   mal:"orta",  lig:"top",      sak:"yok", poz:"orta_saha", r:"B"},
+  {ad:"Adem Ljajic",         role:"", yas:"ideal",  mal:"orta",  lig:"top",      sak:"yok", poz:"orta_saha", r:"F"},
+  {ad:"Ricardo Quaresma",    role:"", yas:"yasli",  mal:"dusuk", lig:"top",      sak:"yok", poz:"forvet",    r:"B"},
+  {ad:"K-P Boateng",         role:"", yas:"yasli",  mal:"orta",  lig:"top",      sak:"var", poz:"orta_saha", r:"F"},
+  {ad:"Gary Medel",          role:"", yas:"ideal",  mal:"orta",  lig:"top",      sak:"yok", poz:"orta_saha", r:"B"},
+  {ad:"Vagner Love",         role:"", yas:"yasli",  mal:"dusuk", lig:"superlig", sak:"yok", poz:"forvet",    r:"F"},
+  {ad:"Jose Sosa",           role:"", yas:"ideal",  mal:"dusuk", lig:"orta_lig", sak:"yok", poz:"orta_saha", r:"B"},
+  {ad:"Miralem Pjanic",      role:"", yas:"yasli",  mal:"yuksek",lig:"top",      sak:"yok", poz:"orta_saha", r:"F"},
+  {ad:"Atiba Hutchinson",    role:"", yas:"yasli",  mal:"dusuk", lig:"orta_lig", sak:"yok", poz:"orta_saha", r:"B"},
+  {ad:"N'Koudou",            role:"", yas:"genc",   mal:"orta",  lig:"top",      sak:"var", poz:"forvet",    r:"F"},
+  {ad:"Ryan Babel",          role:"", yas:"ideal",  mal:"dusuk", lig:"top",      sak:"yok", poz:"forvet",    r:"B"},
+  {ad:"Kerim Frei",          role:"", yas:"genc",   mal:"dusuk", lig:"top",      sak:"yok", poz:"orta_saha", r:"F"},
+  {ad:"Vincent Aboubakar",   role:"", yas:"ideal",  mal:"orta",  lig:"top",      sak:"var", poz:"forvet",    r:"B"},
+  {ad:"Michy Batshuayi",     role:"", yas:"ideal",  mal:"yuksek",lig:"top",      sak:"yok", poz:"forvet",    r:"F"},
+  {ad:"Cyle Larin",          role:"", yas:"genc",   mal:"dusuk", lig:"diger",    sak:"yok", poz:"forvet",    r:"B"},
+  {ad:"Al-Musrati",          role:"", yas:"ideal",  mal:"yuksek",lig:"top",      sak:"yok", poz:"orta_saha", r:"F"},
+  {ad:"Demba Ba",            role:"", yas:"ideal",  mal:"orta",  lig:"top",      sak:"var", poz:"forvet",    r:"B"},
+  {ad:"Jackson Muleka",      role:"", yas:"genc",   mal:"orta",  lig:"orta_lig", sak:"yok", poz:"forvet",    r:"F"},
+  {ad:"Josef de Souza",      role:"", yas:"yasli",  mal:"dusuk", lig:"diger",    sak:"yok", poz:"orta_saha", r:"B"},
+  {ad:"Emrecan Uzunhan",     role:"", yas:"genc",   mal:"dusuk", lig:"superlig", sak:"yok", poz:"defans",    r:"F"},
+  {ad:"Cenk Tosun",          role:"", yas:"ideal",  mal:"dusuk", lig:"superlig", sak:"yok", poz:"forvet",    r:"B"},
+  {ad:"Daniel Amartey",      role:"", yas:"ideal",  mal:"orta",  lig:"top",      sak:"var", poz:"defans",    r:"F"},
+  {ad:"Romain Saiss",        role:"", yas:"yasli",  mal:"dusuk", lig:"top",      sak:"yok", poz:"defans",    r:"B"},
+  {ad:"Jean Onana",          role:"", yas:"ideal",  mal:"orta",  lig:"top",      sak:"yok", poz:"orta_saha", r:"F"},
+  {ad:"Gedson Fernandes",    role:"", yas:"genc",   mal:"orta",  lig:"top",      sak:"yok", poz:"orta_saha", r:"B"},
+  {ad:"Dele Alli",           role:"", yas:"ideal",  mal:"orta",  lig:"top",      sak:"var", poz:"orta_saha", r:"F"},
+  {ad:"Wout Weghorst",       role:"", yas:"ideal",  mal:"orta",  lig:"top",      sak:"yok", poz:"forvet",    r:"B"},
+  {ad:"João Mário",          role:"", yas:"yasli",  mal:"orta",  lig:"top",      sak:"yok", poz:"orta_saha", r:"F"},
+  {ad:"Rafa Silva",          role:"", yas:"yasli",  mal:"yuksek",lig:"top",      sak:"yok", poz:"orta_saha", r:"B"},
+  {ad:"Eric Bailly",         role:"", yas:"ideal",  mal:"orta",  lig:"top",      sak:"var", poz:"defans",    r:"F"},
+  {ad:"Milot Rashica",       role:"", yas:"ideal",  mal:"orta",  lig:"top",      sak:"yok", poz:"forvet",    r:"B"},
+  {ad:"A. Oxlade-Chamberlain",role:"", yas:"ideal", mal:"orta",  lig:"top",      sak:"var", poz:"orta_saha", r:"F"},
+  {ad:"Gabriel Paulista",    role:"", yas:"yasli",  mal:"dusuk", lig:"top",      sak:"var", poz:"defans",    r:"B"},
+  {ad:"Ante Rebic",          role:"", yas:"ideal",  mal:"orta",  lig:"top",      sak:"var", poz:"forvet",    r:"F"},
+  {ad:"Jonas Svensson",      role:"", yas:"yasli",  mal:"dusuk", lig:"superlig", sak:"yok", poz:"defans",    r:"B"},
+  {ad:"Adriano",             role:"",  yas:"yasli",  mal:"dusuk", lig:"top",      sak:"var", poz:"defans",    r:"B"},
+  {ad:"Douglas",             role:"",  yas:"ideal",  mal:"dusuk", lig:"superlig", sak:"var", poz:"defans",    r:"F"},
+  {ad:"Pepe",                role:"",  yas:"yasli",  mal:"orta",  lig:"top",      sak:"var", poz:"defans",    r:"B"},
+  {ad:"Enzo Roco",           role:"",  yas:"genc",   mal:"dusuk", lig:"top",      sak:"yok", poz:"defans",    r:"F"},
+  {ad:"Caner Erkin",         role:"",  yas:"ideal",  mal:"dusuk", lig:"top",      sak:"var", poz:"defans",    r:"B"},
+  {ad:"Loris Karius",        role:"",  yas:"ideal",  mal:"orta",  lig:"top",      sak:"yok", poz:"kaleci",    r:"F"},
+  {ad:"Ciro Immobile",       role:"",  yas:"yasli",  mal:"orta",  lig:"top",      sak:"yok", poz:"forvet",    r:"B"},
+  {ad:"Nicolas Isimat-Mirin",role:"",  yas:"ideal",  mal:"orta",  lig:"orta_lig", sak:"yok", poz:"defans",    r:"F"},
+  {ad:"Ersin Destanoğlu",    role:"",  yas:"genc",   mal:"dusuk", lig:"superlig", sak:"yok", poz:"kaleci",    r:"B"},
+  {ad:"Tyler Boyd",          role:"",  yas:"ideal",  mal:"dusuk", lig:"superlig", sak:"yok", poz:"forvet",    r:"F"},
+];
+
+let TRAIN_DATA = [];
+let TEST_DATA = [];
+
+function shuffle(array) {
+  for (let i = array.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [array[i], array[j]] = [array[j], array[i]];
+  }
+}
+
+const DOMAINS = {
+  yas: ['genc', 'ideal', 'yasli'],
+  mal: ['dusuk', 'orta', 'yuksek'],
+  lig: ['top', 'orta_lig', 'superlig', 'diger'],
+  sak: ['yok', 'var'],
+  poz: ['kaleci', 'defans', 'orta_saha', 'forvet']
+};
+
+function entropy(data) {
+  if (!data.length) return 0;
+  const n = data.length;
+  const counts = {};
+  data.forEach(d => { counts[d.r] = (counts[d.r] || 0) + 1; });
+  return Object.values(counts).reduce((acc, c) => {
+    const p = c / n;
+    return acc - (p > 0 ? p * Math.log2(p) : 0);
+  }, 0);
+}
+
+function infoGain(data, attr) {
+  const n = data.length;
+  if (n === 0) return 0;
+  const baseH = entropy(data);
+  const groups = {};
+  data.forEach(d => {
+    const v = d[attr];
+    if (!groups[v]) groups[v] = [];
+    groups[v].push(d);
+  });
+  const weightedH = Object.values(groups).reduce((acc, g) => {
+    return acc + (g.length / n) * entropy(g);
+  }, 0);
+  return baseH - weightedH;
+}
+
+const ATTRS = ['sak', 'lig', 'mal', 'yas', 'poz'];
+const ATTR_LBL = {sak:'Sakatlık', lig:'Lig Segmenti', mal:'Maliyet', yas:'Yaş Profili', poz:'Pozisyon'};
+
+function computeGains(data) {
+  return ATTRS
+    .map(a => ({ attr: a, gain: infoGain(data, a) }))
+    .sort((a, b) => b.gain - a.gain);
+}
+
+function majority(data) {
+  if (!data.length) return 'F';
+  const b = data.filter(d => d.r === 'B').length;
+  return b >= data.length / 2 ? 'B' : 'F';
+}
+
+function buildTree(data, attrs, parentMajority = 'F', depth = 0) {
+  if (!data.length) return { leaf: true, r: parentMajority, n: 0 };
+  const classes = [...new Set(data.map(d => d.r))];
+  if (classes.length === 1) return { leaf: true, r: classes[0], n: data.length };
+  
+  const currentMajority = majority(data);
+  if (!attrs.length) return { leaf: true, r: currentMajority, n: data.length };
+
+  const gains = attrs
+    .map(a => ({ attr: a, gain: infoGain(data, a) }))
+    .sort((a, b) => b.gain - a.gain);
+
+  if (gains[0].gain <= 0) return { leaf: true, r: currentMajority, n: data.length };
+
+  const best = gains[0].attr;
+  const remaining = attrs.filter(a => a !== best);
+  const children = {};
+
+  DOMAINS[best].forEach(v => {
+    const subset = data.filter(d => d[best] === v);
+    children[v] = buildTree(subset, remaining, currentMajority, depth + 1);
+  });
+
+  return { leaf: false, attr: best, gain: gains[0].gain, children, n: data.length, majorityClass: currentMajority };
+}
+
+function predict(tree, sample) {
+  if (!tree || tree.leaf) return tree ? tree.r : 'F';
+  const val = sample[tree.attr];
+  if (!tree.children[val]) {
+    return tree.majorityClass || majority(TRAIN_DATA);
+  }
+  return predict(tree.children[val], sample);
+}
+
+function resetActive(node) {
+  if(!node) return;
+  node.isActive = false;
+  node.activeEdge = null;
+  if(node.children) {
+    Object.values(node.children).forEach(resetActive);
+  }
+}
+
+function predictAndTrace(node, sample) {
+  if(!node || node.leaf) {
+    if(node) node.isActive = true;
+    return node ? node.r : 'F';
+  }
+  node.isActive = true;
+  
+  const val = sample[node.attr];
+  if (!node.children[val]) return node.majorityClass || majority(TRAIN_DATA);
+  
+  node.activeEdge = val;
+  return predictAndTrace(node.children[val], sample);
+}
+
+const EDGE_LBL = {
+  genc:'Genç', ideal:'İdeal', yasli:'Yaşlı',
+  dusuk:'Düşük', orta:'Orta', yuksek:'Yüksek',
+  top:'Top Lig', orta_lig:'Orta Lig', superlig:'SüperLig', diger:'Diğer',
+  var:'Var', yok:'Yok',
+  kaleci:'Kaleci', defans:'Defans', orta_saha:'Orta Saha', forvet:'Forvet'
+};
+
+function stepByStep(sample) {
+  const lines = [];
+  let currentData = [...TRAIN_DATA];
+  let currentAttrs = [...ATTRS];
+  let currentNode = TREE;
+  let depth = 1;
+
+  lines.push({cls:'', txt:`<div style="text-align:center; font-weight:bold; margin-bottom:8px; border-bottom:1px solid var(--border); padding-bottom:6px;">ID3 Ağaç İniş Algoritması Çalışıyor...</div>`});
+
+  while (currentNode) {
+    const h = entropy(currentData);
+    
+    if (currentNode.leaf) {
+      lines.push({
+        cls: currentNode.r === 'B' ? 'highlight' : 'warn',
+        txt: `<strong>Adım ${depth}: Yaprak Düğüm (Nihai Karar)</strong><br>Bu dalda kalan veri belirsizliği: H(S) = ${h.toFixed(4)} bit.<br>ID3 Tahmini: <strong>${currentNode.r === 'B' ? 'BAŞARILI ✓' : 'BAŞARISIZ ✗'}</strong>`
+      });
+      break;
+    }
+
+    const gains = computeGains(currentData);
+    const nodeGain = gains.find(g => g.attr === currentNode.attr)?.gain || 0;
+
+    lines.push({
+      cls: '',
+      txt: `<strong>Adım ${depth}: Karar Düğümü → ${ATTR_LBL[currentNode.attr]}</strong><br>Mevcut Entropi H(S) = ${h.toFixed(4)} bit.<br>Bu özellikteki Information Gain (IG): ${nodeGain.toFixed(4)}.`
+    });
+
+    const val = sample[currentNode.attr];
+    lines.push({
+      cls: '',
+      txt: `Oyuncunun verisi: <strong>${EDGE_LBL[val] || val}</strong>. Alt dala iniliyor...`
+    });
+
+    currentData = currentData.filter(d => d[currentNode.attr] === val);
+    currentAttrs = currentAttrs.filter(a => a !== currentNode.attr);
+    currentNode = currentNode.children[val];
+    depth++;
+
+    if (!currentNode) {
+       lines.push({
+        cls: 'warn',
+        txt: `<strong>Uyarı:</strong> Bu kombinasyon için ağaçta eşleşme yok. Ebeveyn çoğunluk kararına dönüldü.`
+      });
+      break;
+    }
+  }
+  return lines;
+}
+
+let TREE = null;
+let charts = {};
+
+function runMonteCarlo(iterations = 100) {
+  let accuracies = [];
+  for(let i=0; i<iterations; i++) {
+    let basarililar = DATA.filter(d => d.r === 'B');
+    let basarisizlar = DATA.filter(d => d.r === 'F');
+
+    shuffle(basarililar);
+    shuffle(basarisizlar);
+
+    let iterTrain = [...basarililar.slice(0, 20), ...basarisizlar.slice(0, 20)];
+    let iterTest = [...basarililar.slice(20), ...basarisizlar.slice(20)];
+
+    let iterTree = buildTree(iterTrain, ATTRS);
+
+    let iterTp=0, iterFp=0, iterFn=0, iterTn=0;
+    iterTest.forEach(d => {
+      const p = predict(iterTree, d);
+      if (p==='B' && d.r==='B') iterTp++;
+      else if (p==='B' && d.r==='F') iterFp++;
+      else if (p==='F' && d.r==='B') iterFn++;
+      else iterTn++;
+    });
+
+    let iterAcc = (iterTp + iterTn) / iterTest.length;
+    accuracies.push(iterAcc);
+  }
+  return accuracies;
+}
+
+function renderStabilityChart(accuracies) {
+  let counts = {"30%":0, "40%":0, "50%":0, "60%":0, "70%":0, "80%":0, "90%":0, "100%":0};
+  let sum = 0;
+  
+  accuracies.forEach(acc => {
+    let pct = Math.round(acc * 100);
+    if(pct < 30) pct = 30; 
+    counts[`${pct}%`] = (counts[`${pct}%`] || 0) + 1;
+    sum += acc;
+  });
+  
+  let avgAcc = (sum / accuracies.length) * 100;
+  let labels = Object.keys(counts);
+  let dataChart = Object.values(counts);
+
+  if (charts['stabilityChart']) charts['stabilityChart'].destroy();
+  charts['stabilityChart'] = new Chart(document.getElementById('stabilityChart'), {
+    type: 'line',
+    data: {
+      labels: labels,
+      datasets: [{
+        label: 'Ağaç Sayısı (Frekans)',
+        data: dataChart,
+        borderColor: '#2563eb', 
+        backgroundColor: 'rgba(37, 99, 235, 0.08)',
+        fill: true,
+        tension: 0.4, 
+        pointBackgroundColor: '#1d4ed8',
+        pointRadius: 4
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { 
+          beginAtZero: true, 
+          ticks: { precision: 0, color: '#9e9688', font: { family: 'JetBrains Mono', size: 10 } },
+          grid: { color: 'rgba(0,0,0,0.04)' }
+        },
+        x: { 
+          ticks: { color: '#6b6558', font: { family: 'Space Grotesk', size: 11 } }, 
+          grid: { display: false } 
+        }
+      }
+    }
+  });
+
+  document.getElementById('stabilityStats').innerHTML = `<strong>Genel Ortalama Doğruluk:</strong> <span style="color:var(--green)">%${avgAcc.toFixed(1)}</span> &nbsp;&mdash;&nbsp; En Sık Görülen Doğruluk Dağılımını Yukarıdan İnceleyebilirsin.`;
+}
+
+
+function init() {
+  // 1. Veriyi Sınıflarına Ayır
+  let basarililar = DATA.filter(d => d.r === 'B');
+  let basarisizlar = DATA.filter(d => d.r === 'F');
+
+  // 2. Kendi içlerinde karıştır
+  shuffle(basarililar);
+  shuffle(basarisizlar);
+
+  // 3. Tabakalı (Stratified) Ayrım - %80 Eğitim, %20 Test
+  TRAIN_DATA = [...basarililar.slice(0, 20), ...basarisizlar.slice(0, 20)];
+  TEST_DATA = [...basarililar.slice(20), ...basarisizlar.slice(20)];
+
+  // 4. Setleri son kez karıştır (Tablodaki B-F dizilimini kırmak için)
+  shuffle(TRAIN_DATA);
+  shuffle(TEST_DATA);
+
+  // 5. Tablo tarafı için objelerin rol özelliklerini güncelle
+  TRAIN_DATA.forEach(d => d.role = "Train");
+  TEST_DATA.forEach(d => d.role = "Test");
+
+  // 6. Güncellenmiş rol bilgileriyle ana DATA'yı baştan yarat
+  DATA = [...TRAIN_DATA, ...TEST_DATA];
+
+  // 7. Karar Ağacını İnşa Et
+  TREE = buildTree(TRAIN_DATA, ATTRS);
+  
+  const b = DATA.filter(d => d.r === 'B').length;
+  const H_train = entropy(TRAIN_DATA);
+  const gains_train = computeGains(TRAIN_DATA);
+
+  document.getElementById('kpiEntropy').textContent = H_train.toFixed(4);
+  document.getElementById('kpiRoot').textContent = `${ATTR_LBL[gains_train[0].attr]} (${gains_train[0].gain.toFixed(3)})`;
+
+  let tp=0,fp=0,fn=0,tn=0;
+  TEST_DATA.forEach(d => {
+    const p = predict(TREE, d);
+    if (p==='B' && d.r==='B') tp++;
+    else if (p==='B' && d.r==='F') fp++;
+    else if (p==='F' && d.r==='B') fn++;
+    else tn++;
+  });
+  
+  const acc = TEST_DATA.length > 0 ? (tp+tn)/TEST_DATA.length : 0;
+  document.getElementById('kpiAcc').textContent = `%${Math.round(acc*100)}`;
+  document.getElementById('cfTP').textContent = tp;
+  document.getElementById('cfFP').textContent = fp;
+  document.getElementById('cfFN').textContent = fn;
+  document.getElementById('cfTN').textContent = tn;
+
+  const prec = (tp+fp) > 0 ? tp/(tp+fp) : 0;
+  const rec  = (tp+fn) > 0 ? tp/(tp+fn) : 0;
+  const spec = (tn+fp) > 0 ? tn/(tn+fp) : 0;
+  const f1   = (prec+rec) > 0 ? 2*prec*rec/(prec+rec) : 0;
+  const mccDenom = Math.sqrt((tp+fp)*(tp+fn)*(tn+fp)*(tn+fn));
+  const mcc = mccDenom > 0 ? (tp*tn - fp*fn) / mccDenom : 0;
+
+  document.getElementById('mAcc').textContent = `${(acc*100).toFixed(1)}%`;
+  document.getElementById('mPrec').textContent = `${(prec*100).toFixed(1)}%`;
+  document.getElementById('mRec').textContent = `${(rec*100).toFixed(1)}%`;
+  document.getElementById('mSpec').textContent = `${(spec*100).toFixed(1)}%`;
+  document.getElementById('mF1').textContent = f1.toFixed(4);
+  document.getElementById('mMCC').textContent = mcc.toFixed(4);
+
+  renderGainTable(gains_train);
+  renderTree(TREE);
+  renderCharts();
+  renderTable();
+
+  // 8. Monte Carlo Simülasyonunu Tetikle ve Grafiği Çiz
+  const simResults = runMonteCarlo(100);
+  renderStabilityChart(simResults);
+}
+
+function renderGainTable(gains) {
+  const maxGain = gains[0].gain;
+  document.getElementById('gainTable').innerHTML = gains.map((g, i) => `
+    <div class="gain-row ${i===0?'gain-best':''}">
+      <div>
+        <div class="gain-label">${ATTR_LBL[g.attr]}</div>
+        <div class="gain-bar"><div class="gain-bar-fill" style="width:${(g.gain/maxGain*100).toFixed(1)}%"></div></div>
+      </div>
+      <div class="gain-val">${g.gain.toFixed(4)}${i===0?' ★':''}</div>
+    </div>
+  `).join('');
+}
+
+function renderTree(tree) {
+  const wrap = document.getElementById('treeWrap');
+  const canvas = document.getElementById('treeCanvas');
+  const ctx = canvas.getContext('2d');
+  
+  const ROW = 90;
+  const LEAF_SPACING = 130;
+  
+  const positions = {};
+  const edges = [];
+  let nodeId = 0;
+  let currentLeafX = 60; 
+
+  function assign(node, dep) {
+    const id = nodeId++;
+    const y = 40 + dep * ROW;
+    positions[id] = { node, y, id };
+
+    if (node.leaf) {
+      positions[id].x = currentLeafX;
+      currentLeafX += LEAF_SPACING;
+    } else {
+      let childIds = [];
+      for (const [v, child] of Object.entries(node.children)) {
+        const childId = assign(child, dep + 1);
+        childIds.push(childId);
+        edges.push({ from: id, to: childId, label: v, edgeNode: node });
+      }
+      const sumX = childIds.reduce((sum, cid) => sum + positions[cid].x, 0);
+      positions[id].x = sumX / childIds.length;
+    }
+    return id;
+  }
+
+  assign(tree, 0);
+
+  const maxDep = Math.max(...Object.values(positions).map(p => (p.y - 40)/ROW));
+  const reqW = currentLeafX;
+  const reqH = (maxDep + 1) * ROW + 40;
+  
+  canvas.width = Math.max(wrap.clientWidth, reqW);
+  canvas.height = reqH;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  const offsetX = canvas.width > reqW ? (canvas.width - reqW) / 2 : 0;
+  Object.values(positions).forEach(p => p.x += offsetX);
+
+  const isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+
+  edges.forEach(({ from, to, label, edgeNode }) => {
+    const f = positions[from], t = positions[to];
+    const isPathActive = edgeNode.isActive && edgeNode.activeEdge === label;
+    
+    ctx.beginPath();
+    ctx.strokeStyle = isPathActive ? '#2563eb' : (isDark ? '#444' : '#ccc6b8');
+    ctx.lineWidth = isPathActive ? 3 : 1.5;
+    ctx.moveTo(f.x, f.y + 16);
+    ctx.lineTo(t.x, t.y - 16);
+    ctx.stroke();
+
+    const mx = (f.x + t.x) / 2, my = (f.y + t.y) / 2;
+    ctx.font = isPathActive ? 'bold 10px JetBrains Mono' : '9px JetBrains Mono';
+    ctx.fillStyle = isPathActive ? '#1d4ed8' : (isDark ? '#666' : '#9e9688');
+    ctx.textAlign = 'center';
+    
+    const lblTxt = EDGE_LBL[label] || label;
+    const txtW = ctx.measureText(lblTxt).width;
+    ctx.fillStyle = isDark ? '#1a1814' : '#ffffff';
+    ctx.fillRect(mx - txtW/2 - 2, my - 6, txtW + 4, 12);
+    
+    ctx.fillStyle = isPathActive ? '#1d4ed8' : (isDark ? '#666' : '#9e9688');
+    ctx.fillText(lblTxt, mx, my + 3);
+  });
+
+  Object.values(positions).forEach(({ x, y, node }) => {
+    let bg, fg, lbl;
+    if (node.leaf) {
+      bg = node.r === 'B' ? (isDark ? '#1e7a45' : '#e8f5ed') : (isDark ? '#c0392b' : '#fdecea');
+      fg = node.r === 'B' ? (isDark ? '#e8f5ed' : '#1e7a45') : (isDark ? '#fdecea' : '#c0392b');
+      lbl = node.r === 'B' ? '✓ Başarılı' : '✗ Başarısız';
+    } else {
+      bg = node.isActive ? '#eff6ff' : (isDark ? '#2a2a2a' : '#f2efe8');
+      fg = node.isActive ? '#1d4ed8' : (isDark ? '#f0ede6' : '#1a1814');
+      lbl = ATTR_LBL[node.attr] || node.attr;
+    }
+
+    const rw = Math.max(90, lbl.length * 7.5 + 20);
+    const rh = 28;
+    const rx = x - rw / 2, ry = y - rh / 2;
+
+    ctx.beginPath();
+    ctx.roundRect(rx, ry, rw, rh, 5);
+    ctx.fillStyle = bg;
+    ctx.fill();
+    
+    if(node.isActive && !node.leaf) {
+      ctx.strokeStyle = '#2563eb';
+      ctx.lineWidth = 2;
+    } else {
+      ctx.strokeStyle = node.leaf ? (node.r==='B' ? '#1e7a45' : '#c0392b') : (isDark ? '#444' : '#ccc6b8');
+      ctx.lineWidth = node.leaf ? 1.5 : 1;
+    }
+    ctx.stroke();
+
+    ctx.font = `${node.leaf ? '600' : '500'} 11px Space Grotesk, sans-serif`;
+    ctx.fillStyle = fg;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    
+    const displayLbl = rw < 110 ? lbl : (lbl.length > 15 ? lbl.substring(0,13)+'..' : lbl);
+    ctx.fillText(displayLbl, x, y);
+
+    if (!node.leaf) {
+      ctx.font = '8px JetBrains Mono, monospace';
+      ctx.fillStyle = isDark ? '#666' : '#9e9688';
+      ctx.fillText(`n=${node.n} · IG=${node.gain.toFixed(3)}`, x, y + 22);
+    } else {
+      ctx.font = '8px JetBrains Mono, monospace';
+      ctx.fillStyle = fg;
+      ctx.fillText(`n=${node.n}`, x, y + 22);
+    }
+  });
+}
+
+function countBy(attr, val) {
+  return {
+    B: DATA.filter(d => d[attr] === val && d.r === 'B').length,
+    F: DATA.filter(d => d[attr] === val && d.r === 'F').length,
+  };
+}
+
+const chartOpts = (maxY) => ({
+  responsive: true, maintainAspectRatio: false,
+  plugins: { legend: { display: false } },
+  scales: {
+    y: { max: maxY, ticks: { color: '#9e9688', font: { family: 'JetBrains Mono', size: 10 } }, grid: { color: 'rgba(0,0,0,0.04)' } },
+    x: { ticks: { color: '#6b6558', font: { family: 'Space Grotesk', size: 11 } }, grid: { display: false } }
+  }
+});
+
+function makeBarChart(id, labels, data) {
+  if (charts[id]) charts[id].destroy();
+  const maxY = Math.ceil(Math.max(...data.flatMap(d => [d.B, d.F])) * 1.3) || 5;
+  charts[id] = new Chart(document.getElementById(id), {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [
+        { label: 'Başarılı', data: data.map(d => d.B), backgroundColor: 'rgba(30,122,69,0.7)', borderRadius: 4 },
+        { label: 'Başarısız', data: data.map(d => d.F), backgroundColor: 'rgba(192,57,43,0.7)', borderRadius: 4 }
+      ]
+    },
+    options: chartOpts(maxY)
+  });
+}
+
+function renderCharts() {
+  makeBarChart('ligChart', ['Top Lig', 'Orta Lig', 'SüperLig', 'Diğer'], ['top','orta_lig','superlig','diger'].map(v => countBy('lig', v)));
+  makeBarChart('yasChart', ['Genç(≤22)', 'İdeal(23-28)', 'Yaşlı(≥29)'], ['genc','ideal','yasli'].map(v => countBy('yas', v)));
+  makeBarChart('malChart', ['Düşük','Orta','Yüksek'], ['dusuk','orta','yuksek'].map(v => countBy('mal', v)));
+  makeBarChart('pozChart', ['Kaleci','Defans','Orta Saha','Forvet'], ['kaleci','defans','orta_saha','forvet'].map(v => countBy('poz', v)));
+  makeBarChart('sakChart', ['Sakatlık Yok','Sakatlık Var'], ['yok','var'].map(v => countBy('sak', v)));
+}
+
+const LIG_L = {top:'Top Lig', orta_lig:'Orta Lig', superlig:'SüperLig', diger:'Diğer'};
+const YAS_L = {genc:'Genç', ideal:'İdeal', yasli:'Yaşlı'};
+const MAL_L = {dusuk:'Düşük', orta:'Orta', yuksek:'Yüksek'};
+const POZ_L = {kaleci:'Kaleci', defans:'Defans', orta_saha:'Orta Saha', forvet:'Forvet'};
+
+function renderTable() {
+  document.getElementById('tableBody').innerHTML = DATA.map((d, i) => `
+    <tr>
+      <td style="color:var(--text3); font-family:var(--mono); font-size:10px;">${String(i+1).padStart(2,'0')}</td>
+      <td style="font-weight:500; color:var(--text);">${d.ad}</td>
+      <td style="font-family:var(--mono); font-size:10px; color:var(--text3);">${d.role}</td>
+      <td>${YAS_L[d.yas]}</td>
+      <td>${MAL_L[d.mal]}</td>
+      <td>${LIG_L[d.lig]}</td>
+      <td><span class="tag ${d.sak==='var'?'tag-warn':''}">${d.sak==='var'?'Var':'—'}</span></td>
+      <td>${POZ_L[d.poz]}</td>
+      <td><span class="tag ${d.r==='B'?'tag-b':'tag-f'}">${d.r==='B'?'Başarılı':'Başarısız'}</span></td>
+    </tr>
+  `).join('');
+}
+
+function analizEt() {
+  const sample = {
+    yas: document.getElementById('yas').value,
+    mal: document.getElementById('maliyet').value,
+    lig: document.getElementById('lig').value,
+    sak: document.getElementById('sakatlik').value,
+    poz: document.getElementById('pozisyon').value,
+  };
+
+  resetActive(TREE);
+  const tahmin = predictAndTrace(TREE, sample);
+  renderTree(TREE);
+
+  const H = entropy(TRAIN_DATA);
+  const gains = computeGains(TRAIN_DATA);
+
+  const box = document.getElementById('resultBox');
+  if (tahmin === 'B') {
+    box.style.cssText = 'display:block; background:var(--green-bg); color:var(--green); border:1px solid #a0d8b5; border-radius:6px; padding:14px 16px; line-height:1.7; font-size:12.5px; margin-bottom:12px;';
+    box.innerHTML = `<strong>✓ BAŞARILI TRANSFER ÖNGÖRÜSÜ</strong><br><span style="font-family:var(--mono); font-size:10px;">Kök: ${ATTR_LBL[gains[0].attr]} · IG=${gains[0].gain.toFixed(4)} · H(S)=${H.toFixed(4)} bit</span>`;
+  } else {
+    box.style.cssText = 'display:block; background:var(--red-bg); color:var(--red); border:1px solid #f0b0aa; border-radius:6px; padding:14px 16px; line-height:1.7; font-size:12.5px; margin-bottom:12px;';
+    box.innerHTML = `<strong>✗ BAŞARISIZ TRANSFER ÖNGÖRÜSÜ</strong><br><span style="font-family:var(--mono); font-size:10px;">Kök: ${ATTR_LBL[gains[0].attr]} · IG=${gains[0].gain.toFixed(4)} · H(S)=${H.toFixed(4)} bit</span>`;
+  }
+
+  const steps = stepByStep(sample);
+  const calcBox = document.getElementById('calcOutput');
+  calcBox.style.display = 'block';
+  calcBox.innerHTML = `<h4 style="font-family:var(--mono); font-size:10px; letter-spacing:1.5px; text-transform:uppercase; color:var(--text3); margin-bottom:12px;">Adım Adım ID3 Hesaplama</h4>` +
+    steps.map(s => `<div class="calc-step ${s.cls}">${s.txt}</div>`).join('');
+}
+
+function temizle() {
+  ['yas','maliyet','lig','sakatlik','pozisyon'].forEach(id => {
+    const el = document.getElementById(id);
+    const defaults = {yas:'ideal', maliyet:'orta', lig:'top', sakatlik:'yok', pozisyon:'orta_saha'};
+    el.value = defaults[id];
+  });
+  document.getElementById('resultBox').style.display = 'none';
+  document.getElementById('resultBox').innerHTML = '';
+  document.getElementById('calcOutput').style.display = 'none';
+  document.getElementById('calcOutput').innerHTML = '';
+  
+  resetActive(TREE);
+  renderTree(TREE);
+}
+
+let resizeTimer;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => { if (TREE) renderTree(TREE); }, 150);
+});
+
+init();
+</script>
+</body>
+</html>
